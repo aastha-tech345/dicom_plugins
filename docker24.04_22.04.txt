@@ -1,0 +1,64 @@
+Ah! I see exactly what’s happening. 😅 You’re running Ubuntu 24.04 and trying to install Docker, but your apt update is failing due to GPG key issues and conflicting packages, plus there’s a containerd / docker conflict. Don’t worry — we can fix it step by step.
+
+Here’s the safe way to install Docker on Ubuntu 24.04:
+====================================================================================================================================================
+
+
+1️⃣ Remove old/partial Docker installations
+================================================
+sudo apt remove -y docker docker.io docker-compose docker-engine containerd runc
+sudo apt purge -y docker docker.io docker-compose docker-engine containerd runc
+sudo apt autoremove -y
+
+
+
+2️⃣ Install Docker using the official Docker repository (avoids Ubuntu repo issues)
+=====================================================================================
+# Install required packages
+sudo apt update
+sudo apt install -y ca-certificates curl gnupg lsb-release
+
+# Add Docker’s official GPG key
+sudo mkdir -p /etc/apt/keyrings
+curl -fsSL https://download.docker.com/linux/ubuntu/gpg | sudo gpg --dearmor -o /etc/apt/keyrings/docker.gpg
+
+# Add Docker repository
+echo \
+  "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/ubuntu $(lsb_release -cs) stable" \
+  | sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
+
+# Update package index
+sudo apt update
+
+# Install Docker packages
+sudo apt install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+
+3️⃣ Enable Docker service
+============================
+sudo systemctl enable --now docker
+sudo systemctl status docker
+
+
+Optional: allow your user to run Docker without sudo:
+
+sudo usermod -aG docker $USER
+newgrp docker
+
+
+✅ At this point, Docker is installed and running, regardless of Ubuntu 24.04.
+
+4️⃣ Run Orthanc + DICOMweb Docker container
+============================================
+docker pull jodogne/orthanc-plugins
+
+docker run -d \
+  --name orthanc \
+  -p 8042:8042 \
+  -p 4242:4242 \
+  -v /opt/orthanc/db:/var/lib/orthanc/db \
+  jodogne/orthanc-plugins
+
+
+/opt/orthanc/db → replace with the path where you want to store DICOM data.
+
+
